@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Libro Diario — Carta Viva</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Raleway:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f0e6dc;
+      --paper:#fffdf9;
+      --accent:#b04b4b;
+      --accent-light:#e8b2b2;
+      --shadow:rgba(0,0,0,0.2);
+      --book-width:880px;
+      --book-height:540px;
+      --page-width:420px;
+      --page-height:520px;
+    }
+    html,body{
+      height:100%;margin:0;
+      font-family:'Playfair Display',serif;
+      background:linear-gradient(120deg,#f5ede3,#fefbf9);
+      display:flex;align-items:center;justify-content:center;padding:20px;
+    }
+
+    .lock-screen{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10;backdrop-filter:blur(4px);}
+    .lock-box{background:var(--paper);padding:40px 30px;border-radius:18px;box-shadow:0 8px 30px var(--shadow);width:340px;text-align:center;animation:fadeIn 1s ease forwards;}
+    .lock-box h2{font-size:22px;margin-bottom:10px;color:var(--accent)}
+    .lock-box input{width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;font-size:16px;margin-bottom:12px;font-family:'Raleway',sans-serif;}
+    .lock-box button{background:var(--accent);color:white;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600;transition:0.3s;}
+    .lock-box button:hover{background:var(--accent-light);color:#333}
+
+    .scene{width:var(--book-width);height:var(--book-height);perspective:1400px;position:relative;}
+
+    .book{width:100%;height:100%;position:relative;transform-style:preserve-3d;}
+    .spine{position:absolute;left:50%;top:0;transform:translateX(-50%);width:12px;height:100%;background:#b59176;border-radius:10px;box-shadow:inset 0 0 8px rgba(0,0,0,0.25)}
+
+    .page{width:var(--page-width);height:var(--page-height);background:var(--paper);box-shadow:0 10px 25px var(--shadow);border-radius:10px;padding:30px;position:absolute;top:10px;overflow:auto;transform-origin:left center;transition:transform 0.8s ease, z-index 0.3s linear;backface-visibility:hidden;}
+    .page.right{transform-origin:right center;}
+
+    .page h3{margin:0 0 10px;font-size:22px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;}
+    .page p{font-family:'Raleway',sans-serif;font-size:17px;line-height:1.6;color:#333;}
+    .page .meta{font-size:13px;color:#888;margin-top:12px;font-style:italic;}
+
+    .page.flipped{transform:rotateY(-180deg);}
+    .page.right.flipped{transform:rotateY(180deg);}
+
+    .controls{position:absolute;bottom:-70px;left:50%;transform:translateX(-50%);display:flex;gap:15px;}
+    .controls button{font-family:'Raleway',sans-serif;padding:10px 18px;border-radius:12px;border:0;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,0.15);font-weight:600;cursor:pointer;transition:0.3s;}
+    .controls button:hover{background:var(--accent-light);color:#fff;}
+    .controls .accent{background:var(--accent);color:#fff;}
+    .controls .accent:hover{background:#a53d3d;}
+
+    .topbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:20;}
+    .topbar .btn{padding:8px 14px;border:0;border-radius:8px;background:#fff;font-family:'Raleway',sans-serif;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.1);transition:0.3s;}
+    .topbar .btn:hover{background:var(--accent-light);color:#fff;}
+    .editable-indicator{font-family:'Raleway',sans-serif;font-size:13px;color:#555;align-self:center;}
+
+    @keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+    @media(max-width:920px){:root{--book-width:95vw;--page-width:44vw;--page-height:60vh;}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <button id="btn-edit" class="btn">Editar</button>
+    <button id="btn-export" class="btn">Exportar</button>
+    <span class="editable-indicator" id="save-status">Guardado local</span>
+  </div>
+
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-box">
+      <h2>📖 Acceso privado</h2>
+      <input id="pwd" type="password" placeholder="Contraseña"/>
+      <button id="unlockBtn">Abrir libro</button>
+    </div>
+  </div>
+
+  <div class="scene" id="scene" style="display:none">
+    <div class="book">
+      <div class="spine"></div>
+
+      <section class="page left" data-index="0">
+        <h3>Lunes</h3>
+        <p id="page-0">El primer día fue diferente... el trabajo sin ella se siente más vacío.</p>
+        <div class="meta">08:00 — Trabajo</div>
+      </section>
+      <section class="page right" data-index="1">
+        <h3>Martes</h3>
+        <p id="page-1">Martes: la imaginé riendo, como si aún estuviera ahí.</p>
+        <div class="meta">09:00 — Café</div>
+      </section>
+      <section class="page left" data-index="2">
+        <h3>Miércoles</h3>
+        <p id="page-2">Miércoles: me costó no mirar su lugar cada rato.</p>
+        <div class="meta">10:00 — Rutina</div>
+      </section>
+      <section class="page right" data-index="3">
+        <h3>Jueves</h3>
+        <p id="page-3">Jueves: recordé cuando me hacía reír sin motivo.</p>
+        <div class="meta">11:00 — Almuerzo</div>
+      </section>
+      <section class="page left" data-index="4">
+        <h3>Viernes</h3>
+        <p id="page-4">Viernes: sentí esa mezcla de nostalgia y cariño.</p>
+        <div class="meta">12:00 — Fin de jornada</div>
+      </section>
+      <section class="page right" data-index="5">
+        <h3>Sábado</h3>
+        <p id="page-5">Sábado: fue el último día que la vi, y todavía lo revivo.</p>
+        <div class="meta">13:00 — Recuerdo</div>
+      </section>
+
+      <div class="controls">
+        <button id="prevBtn">← Anterior</button>
+        <button id="nextBtn" class="accent">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASSWORD = 'amor123';
+
+    const lockScreen=document.getElementById('lockScreen');
+    const scene=document.getElementById('scene');
+    const unlockBtn=document.getElementById('unlockBtn');
+    const pwdInput=document.getElementById('pwd');
+    const pages=[...document.querySelectorAll('.page')];
+    const prevBtn=document.getElementById('prevBtn');
+    const nextBtn=document.getElementById('nextBtn');
+    let currentPair=0;
+    const totalPairs=Math.ceil(pages.length/2);
+
+    unlockBtn.addEventListener('click',()=>{if(pwdInput.value===PASSWORD){lockScreen.style.display='none';scene.style.display='block';}else{pwdInput.value='';pwdInput.placeholder='Contraseña incorrecta';}});
+    pwdInput.addEventListener('keydown',e=>{if(e.key==='Enter')unlockBtn.click();});
+
+    function updateView(){
+      pages.forEach((pg,i)=>{
+        if(pg.classList.contains('left')){
+          pg.style.transform=(i/2<currentPair)?'rotateY(-180deg)':'none';
+        }else{
+          pg.style.transform=(i/2<=currentPair)?'rotateY(180deg)':'none';
+        }
+      });
+      prevBtn.disabled=currentPair===0;
+      nextBtn.disabled=currentPair>=totalPairs-1;
+    }
+    prevBtn.onclick=()=>{if(currentPair>0){currentPair--;updateView();}};
+    nextBtn.onclick=()=>{if(currentPair<totalPairs-1){currentPair++;updateView();}};
+
+    const editBtn=document.getElementById('btn-edit');
+    let editing=false;
+    editBtn.onclick=()=>{editing=!editing;pages.forEach(pg=>{const p=pg.querySelector('p');p.contentEditable=editing;p.style.outline=editing?'1px dashed #aaa':'none';});editBtn.textContent=editing?'Guardar':'Editar';if(!editing)savePages();};
+
+    function savePages(){pages.forEach(pg=>{localStorage.setItem('page_'+pg.dataset.index,pg.querySelector('p').innerHTML);});document.getElementById('save-status').textContent='Guardado';}
+    function loadPages(){pages.forEach(pg=>{const s=localStorage.getItem('page_'+pg.dataset.index);if(s)pg.querySelector('p').innerHTML=s;});}
+    loadPages();
+
+    const exportBtn=document.getElementById('btn-export');
+    exportBtn.onclick=()=>{
+      const clone=document.documentElement.cloneNode(true);
+      clone.querySelector('#lockScreen')?.remove();
+      clone.querySelectorAll('script').forEach(s=>s.remove());
+      const blob=new Blob(['<!doctype html>'+clone.outerHTML],{type:'text/html'});
+      const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='LibroDiario.html';a.click();URL.revokeObjectURL(url);
+    };
+
+    updateView();
+  </script>
+</body>
+</html>
